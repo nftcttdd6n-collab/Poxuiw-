@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Расшифровщик</title>
+<style>
+body{font:16px system-ui,sans-serif;max-width:600px;margin:auto;padding:16px}
+textarea,select,button{box-sizing:border-box;width:100%;margin:8px 0;padding:12px;font:inherit}
+textarea{height:140px}
+</style>
+</head>
+<body>
+<h2>Расшифровщик</h2>
+<textarea id="inp" placeholder="Вставьте зашифрованный текст"></textarea>
+<select id="type">
+  <option value="base64">Base64</option>
+  <option value="url">URL</option>
+  <option value="hex">HEX</option>
+  <option value="unicode">Unicode \u</option>
+  <option value="binary">Двоичный</option>
+  <option value="rot13">ROT13</option>
+</select>
+<button onclick="decode()">Расшифровать</button>
+<textarea id="out" placeholder="Результат"></textarea>
+
+<script>
+function fromBytes(arr) {
+  return new TextDecoder('utf-8', {fatal: true}).decode(new Uint8Array(arr));
+}
+
+function toBytes(t, size, base) {
+  const s = t.replace(/\\x|0x|[\s,]/g, '');
+  const ok = base === 16 ? /^[0-9a-f]+$/i : /^[01]+$/;
+  if (!ok.test(s) || s.length % size) throw new Error();
+  return s.match(new RegExp('.{' + size + '}', 'g')).map(x => parseInt(x, base));
+}
+
+function decode() {
+  const t = document.getElementById('inp').value.trim();
+  const type = document.getElementById('type').value;
+  const out = document.getElementById('out');
+  try {
+    if (type === 'base64')
+      out.value = fromBytes(Array.from(atob(t.replace(/\s/g, '')), c => c.charCodeAt(0)));
+    if (type === 'url')
+      out.value = decodeURIComponent(t);
+    if (type === 'hex')
+      out.value = fromBytes(toBytes(t, 2, 16));
+    if (type === 'unicode')
+      out.value = t.replace(/\\u([0-9a-f]{4})/gi, (m, h) => String.fromCharCode(parseInt(h, 16)));
+    if (type === 'binary')
+      out.value = fromBytes(toBytes(t, 8, 2));
+    if (type === 'rot13')
+      out.value = t.replace(/[a-z]/gi, c => {
+        const a = c <= 'Z' ? 65 : 97;
+        return String.fromCharCode((c.charCodeAt(0) - a + 13) % 26 + a);
+      });
+  } catch (e) {
+    out.value = 'Ошибка: проверьте текст и тип шифра';
+  }
+}
+</script>
+</body>
+</html>
